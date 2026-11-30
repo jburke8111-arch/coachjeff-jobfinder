@@ -1,0 +1,9 @@
+{
+  "name": "coachjeff-jobfinder",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Coach Jeff's Job Finder — static site plus Netlify functions. This file exists only to carry the test script; the site itself has no build step and no runtime dependencies.",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  }
+}
