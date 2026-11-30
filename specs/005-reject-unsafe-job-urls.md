@@ -2,7 +2,7 @@
 
 - **Created:** 2026-11-28
 - **Status:** implemented
-- **Commit:** (filled in when it lands)
+- **Commit:** 53b45e1
 - **Follow-up:** (none)
 
 ---
