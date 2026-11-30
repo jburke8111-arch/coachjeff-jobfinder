@@ -1,0 +1,37 @@
+#!/bin/sh
+# prepare-commit-msg — prefill a "Spec:" trailer when a spec file is staged.
+#
+# Installed by the spec-driven-init skill; see the Specs section of CLAUDE.md.
+# Runs before the editor opens, so the trailer is already in the buffer. It is
+# a default, not a rule: delete the line if it is wrong.
+#
+# Waived changes ("Spec: none (waived)") have no artifact to detect and are
+# written by hand.
+
+msg_file="$1"
+source="$2"
+
+[ -n "$msg_file" ] || exit 0
+
+# A merge or squash message is assembled from other commits; leave it alone.
+case "$source" in
+	merge|squash) exit 0 ;;
+esac
+
+# Already carries one — an amend, a -m, or a hand-written trailer. Never
+# second-guess what is there.
+grep -q '^Spec:' "$msg_file" && exit 0
+
+# The spec rides along in the same commit as the change, so it is staged.
+# --diff-filter=d: deleting a spec is not working from one.
+specs=$(git diff --cached --name-only --diff-filter=d |
+	grep -E '^specs/[0-9]{3}-[^/]*\.md$')
+
+[ -n "$specs" ] || exit 0
+
+# Two staged specs: no way to pick. Better blank than wrong.
+[ "$(printf '%s\n' "$specs" | wc -l)" -eq 1 ] || exit 0
+
+# interpret-trailers handles placement: bottom of the body, correct blank-line
+# separation, alongside any Co-Authored-By already there.
+git interpret-trailers --in-place --trailer "Spec: $specs" "$msg_file"
