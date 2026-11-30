@@ -554,7 +554,7 @@ function renderJob(j, kw, loc){
   return `
         <div class="job" data-jobid="${esc(id)}">
           <div class="job-top">
-            <a class="title" href="${j.url}" target="_blank" rel="noopener">${esc(j.title)}</a>
+            <a class="title" href="${safeUrl(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>
             ${(()=>{ const p = matchPercent(j.score); return `<span class="match-badge ${matchClass(p)}" title="Search-relevance estimate based on title, location, and entry-level fit — not a resume-to-posting ATS score.">${p}% match</span>`; })()}
           </div>
           <div class="loc">${esc(j.company)} · ${esc(j.location)}${j.sector ? ` · ${esc(j.sector)}` : ''}</div>
@@ -776,7 +776,7 @@ function renderCoachPicks(kw){
   const bucket = key ? COACH_PICKS_BY_SECTOR[key] : COACH_PICKS_CROSS_SECTOR;
   if(!bucket || !bucket.picks || !bucket.picks.length) return '';
   const cards = bucket.picks.map(c =>
-    `<a class="searchlink-card" href="${c.url}" target="_blank" rel="noopener"><div class="searchlink-title">${esc(c.name)} <span class="searchlink-arrow">→</span></div><div class="searchlink-meta">Coach Jeff pick · ${esc(c.note || '')}</div></a>`
+    `<a class="searchlink-card" href="${safeUrl(c.url)}" target="_blank" rel="noopener"><div class="searchlink-title">${esc(c.name)} <span class="searchlink-arrow">→</span></div><div class="searchlink-meta">Coach Jeff pick · ${esc(c.note || '')}</div></a>`
   ).join('');
   return `<section class="searchlinks coach-picks"><div class="direct-heading">Coach Jeff Picks · ${esc(bucket.label)}</div><p class="searchlink-note">Large national employers the live search above doesn't cover — these open each employer's own early-career page to browse directly.</p><div class="searchlink-grid">${cards}</div></section>`;
 }
@@ -1791,7 +1791,7 @@ async function search(){
         .map(c => Object.assign({}, c, {manualScore: manualEmployerScore(c, kw, sector)}))
         .sort((a,b)=> (b.manualScore||0) - (a.manualScore||0) || (a.name||a.slug).localeCompare(b.name||b.slug))
         .map(c => `
-          <a class="searchlink-card" href="${buildSearchUrl(c, kw)}" target="_blank" rel="noopener">
+          <a class="searchlink-card" href="${safeUrl(buildSearchUrl(c, kw))}" target="_blank" rel="noopener">
             <div class="searchlink-title">${esc(c.name || c.slug)} <span class="searchlink-arrow">→</span></div>
             <div class="searchlink-meta">${esc(c.note || 'Search-link target only — verify directly on employer site.')} · ${esc(c.sector || '')} · ${esc(c.atsType || 'direct')}</div>
           </a>`).join('');
@@ -1878,6 +1878,29 @@ async function search(){
 }
 
 function esc(s){return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* Only http(s) belongs in an href. A `javascript:` or `data:` URL executes on
+   click and esc() cannot stop it — there is no character in it to escape.
+   No base is passed to `new URL`, so a relative string such as "admin/delete"
+   throws instead of resolving against our own origin and masquerading as an
+   employer link. Every URL we handle, from APIs and from the roster, is
+   absolute.
+
+   safeUrl() is for HTML context only; isSafeUrl() is for everything else.
+   safeUrl() returns HTML-escaped text, so a URL containing `&` comes back
+   carrying `&amp;` — correct and required inside an attribute in an HTML
+   string, since the parser decodes it back to `&`. It is wrong anywhere the
+   browser does no HTML decoding: `el.href = safeUrl(u)`,
+   `window.open(safeUrl(u))` and `fetch(safeUrl(u))` all break on the literal
+   `&amp;`. Those callers use isSafeUrl(u) and then the original URL. */
+function parseHttpUrl(u){
+  try {
+    const p = new URL(String(u == null ? '' : u));
+    return (p.protocol === 'https:' || p.protocol === 'http:') ? p : null;
+  } catch(e){ return null; }
+}
+function isSafeUrl(u){ return parseHttpUrl(u) !== null; }
+function safeUrl(u){ const p = parseHttpUrl(u); return p ? esc(p.href) : '#'; }
 
 
 /* ============================================================
