@@ -215,6 +215,9 @@
   .meta{font-size:12.5px;color:var(--mute);margin:22px 2px 0;
     display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center}
   .meta .count{font-weight:600;color:var(--navy)}
+  .dl-results{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .dl-results[hidden]{display:none}
+  .dl-results .dl-lbl{font-weight:600;color:var(--mute)}
   .results{padding:6px 0 64px}
   /* Post-result filter bar. Inline layout on desktop; collapses to a single
      tap-to-expand button on narrow screens (the two mockups, unified). */
@@ -944,6 +947,11 @@
   <div class="meta">
     <span id="status" role="status" aria-live="polite"></span>
     <span class="count" id="count" role="status" aria-live="polite"></span>
+    <span class="dl-results" id="dlResults" hidden>
+      <span class="dl-lbl" id="dlResultsLbl">Download:</span>
+      <button type="button" class="jbtn" id="dlCsv" title="Download these results as a CSV file (opens in Excel, Numbers, Google Sheets)"><span class="ic">⬇</span> CSV</button>
+      <button type="button" class="jbtn" id="dlXlsx" title="Download these results as an Excel workbook with clickable apply links"><span class="ic">⬇</span> Excel</button>
+    </span>
   </div>
 
   <div class="savedjobs-bar" id="savedJobsBar" style="display:none;">
@@ -1028,6 +1036,7 @@
 <script src="/jobfinder-ui.js"></script>
 <script src="/jobfinder-storage.js"></script>
 <script src="/jobfinder-init.js"></script>
+<script src="/jobfinder-export.js"></script>
 
 <div style="text-align:center;padding:22px 16px 40px;color:#64748b;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:.85rem;"><div>&copy; <span id="cj-yr-j"></span> Coach Jeff &mdash; Experience Career System</div><div style="margin-top:8px;"><span class="cj-legal-links"><a href="#" data-cj-legal="tos">Terms</a> &middot; <a href="#" data-cj-legal="privacy">Privacy</a> &middot; <a href="#" data-cj-legal="disclaimer">Disclaimer</a></span></div></div>
 <script>var _yj=document.getElementById("cj-yr-j");if(_yj)_yj.textContent=new Date().getFullYear();</script>
