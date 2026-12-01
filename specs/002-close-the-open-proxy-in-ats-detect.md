@@ -2,7 +2,7 @@
 
 - **Created:** 2026-11-30
 - **Status:** implemented
-- **Commit:** (filled in when it lands)
+- **Commit:** c09ba2a
 - **Amended:** 2026-11-30 — the "no shared module" non-goal below was reversed
   before this spec was committed. See *Amendment 1*.
 
