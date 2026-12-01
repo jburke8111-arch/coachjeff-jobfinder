@@ -338,6 +338,17 @@ function showVerdict(a, opts){
   opts = opts || {};
   const v = document.getElementById('verdict');
   const clsMap = { green:'green', amber:'amber', red:'red', gray:'gray' };
+  // opts.error short-circuits: the probe never ran, so "no ATS detected" would
+  // be a lie. Say what actually happened instead.
+  if(opts.error){
+    v.className = 'verdict show gray';
+    document.getElementById('vicon').textContent = ICON.gray;
+    document.getElementById('vtitle').textContent = 'Probe unavailable';
+    document.getElementById('vbody').textContent = opts.error;
+    document.getElementById('vcoords').innerHTML = '';
+    gateTester(null);
+    return;
+  }
   v.className = 'verdict show ' + (a ? clsMap[a.status] : 'gray');
   document.getElementById('vicon').textContent = a ? ICON[a.status] : ICON.gray;
   document.getElementById('vtitle').textContent = a ? a.name : 'No known ATS detected';
@@ -400,13 +411,25 @@ document.getElementById('url').addEventListener('keydown', e => {
 });
 
 // ---- deep-probe (server-side page fetch) ----
+// The probe endpoint fetches an arbitrary URL, so it is gated: this token plus
+// a Referer check from this site. Rotating it means editing it HERE and in
+// netlify/functions/ats-detect.js.
+// See specs/002-close-the-open-proxy-in-ats-detect.md.
+const PROBE_TOKEN = '15ab39b33525fb49';
+
 document.getElementById('probeBtn').addEventListener('click', async () => {
   const raw = document.getElementById('url').value.trim();
   if(!raw){ return; }
   const btn = document.getElementById('probeBtn');
   btn.disabled = true; btn.textContent = 'Probing\u2026';
   try {
-    const r = await fetch('/.netlify/functions/ats-detect?url=' + encodeURIComponent(raw));
+    const r = await fetch('/.netlify/functions/ats-detect?url=' + encodeURIComponent(raw)
+                          + '&k=' + PROBE_TOKEN);
+    if(r.status === 403){
+      detected = null;
+      showVerdict(null, { error:'Probe refused \u2014 token or referer mismatch.' });
+      return;
+    }
     const d = await r.json();
     // The function returns { key } of the detected ATS, or null.
     if(d && d.key){

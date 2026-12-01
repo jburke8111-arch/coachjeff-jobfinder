@@ -196,6 +196,15 @@ function stripHtml(html){
     .trim();
 }
 
+// ---- URL safety -------------------------------------------------------------
+// Shared with ats-detect.js. One copy lives in _lib/urlsafe.js so the two
+// cannot drift. safeFetchUrl() returns a fetchable http(s) URL or null; it
+// refuses address literals that point inside a private network.
+//
+// Only the fallback page fetch below needs this — the Greenhouse, Lever and
+// Workday branches build their URLs from hardcoded hostnames.
+import { safeFetchUrl } from './_lib/urlsafe.js';
+
 async function withTimeout(promise, ms){
   let t;
   const timeout = new Promise((_, rej) => { t = setTimeout(() => rej(new Error('timeout')), ms); });
@@ -280,7 +289,14 @@ async function fetchDescription(job){
 
     // Fallback: fetch the public page and scan its raw text. Good enough for
     // the boolean drop/flag scans, NOT good enough to extract a number from.
-    const r = await withTimeout(fetch(url), 7000);
+    //
+    // This is the one fetch here whose URL comes straight from the request
+    // body, so it is the one that gets checked. A refused URL returns the
+    // function's normal failure value, keeping the fail-soft invariant: one
+    // bad job URL can never abort a search.
+    const safe = safeFetchUrl(url);
+    if(!safe){ return { text: '', trusted: false }; }
+    const r = await withTimeout(fetch(safe), 7000);
     if(r.ok){
       const html = await r.text();
       return { text: stripHtml(html), trusted: false };
