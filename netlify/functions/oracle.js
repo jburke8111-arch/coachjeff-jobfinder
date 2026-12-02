@@ -65,6 +65,20 @@ const ORACLE_EMPLOYERS = [
     // Tenant coords from the careers page <base> tag: elar host, CX_1.
     // Live ?diag test: TotalJobsCount 690, clean "City, VA, United States".
   },
+  {
+    name: "Navy Federal Credit Union",
+    host: "fa-etbx-saasfaprod1.fa.ocs.oraclecloud.com",
+    site: "CX_1001",
+    sector: "finance",
+    national: true,                     // HQ Vienna, VA; also Pensacola FL, Winchester VA, San Diego CA
+    regions: ["VA", "DC", "MD", "FL"],
+    // Large DC-area early-career employer: ~60 "Summer Associate" internships
+    // a year (analyst, BI, data, ops, risk). Apply flow lands on
+    // .../CandidateExperience/en/sites/nfcu; the site number CX_1001 is in the
+    // site page config. Note the fa.ocs (not fa.us2) host — same API shape.
+    // Browser test 2026-12-02: 117 jobs, clean "City, ST, United States".
+    // Spec: specs/002-dmv-employers.md
+  },
   // Add more Oracle Fusion employers here once each passes the live ?diag=1 test.
   // Find them: a careers apply flow that lands on *.oraclecloud.com/hcmUI/CandidateExperience/...
   // The site number (CX_1, CX_2, ...) is in that URL path.
