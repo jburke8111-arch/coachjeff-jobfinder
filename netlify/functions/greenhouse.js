@@ -165,6 +165,7 @@ const GREENHOUSE_BOARDS = [  // ---- tech / software ----
   { board: "capitaltg", company: "Capital Technology Group", sector: "tech" },    // Silver Spring, MD
   { board: "sparksoftcorporation", company: "Sparksoft", sector: "tech" },        // Maryland gov-tech
   { board: "thenuclearcompany", company: "The Nuclear Company", sector: "climate" }, // Washington, DC
+  { board: "triafederal", company: "Tria Federal", sector: "business" },            // Arlington, VA (spec 003)
 ];
 
 // Max boards fetched concurrently. This is now a CONCURRENCY POOL cap (see
