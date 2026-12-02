@@ -19,6 +19,7 @@ const EXPORT_COLS = [
   {h:'Match %',           w:9},
   {h:'Experience',        w:26},
   {h:'Visa sponsorship',  w:24},
+  {h:'Eligibility notes', w:40},
   {h:'Saved',             w:8},
   {h:'Applied',           w:9},
   {h:'Source',            w:14},
@@ -64,6 +65,7 @@ function exportRows(){
       matchPercent(j.score),
       exportExperienceText(j),
       sp ? sp.text.replace(/^\S+\s+/, '') : '',   // drop the 🟢/🟡/🔴 emoji
+      (typeof eligibilityItems === 'function' ? eligibilityItems(j) : []).map(b => b.text.replace(/^\S+\s+/, '')).join('; '),   // spec 004
       isJobSaved(id) ? 'Yes' : '',
       isJobApplied(id) ? 'Yes' : '',
       j.aggregatorName || j.source || '',
