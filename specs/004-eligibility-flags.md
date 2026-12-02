@@ -1,6 +1,6 @@
 # 004 — Eligibility flags on job cards
 
-Status: draft — awaiting Jeff's approval
+Status: approved (Jeff, 2026-12-02) — flag only; no student inputs; majors badge included
 
 ## Why
 
@@ -89,8 +89,10 @@ Scoring and ranking are unchanged: a flagged job keeps its Match %.
 
 ## Tests
 
-Offline fixtures in `tests/eligibility.test.js`, one per row of the "Why"
-table (expected badge), plus negatives:
+Offline fixtures in `tests/eligibility.test.js` (run `node tests/eligibility.test.js`),
+one per row of the "Why" table, plus negatives. Constellation's majors list
+ends in "or related field", so it correctly gets no 📚 badge; its required
+"Minimum GPA: 2.8" gets 📊 instead. Negatives:
 
 - "Master's preferred" → no 🎓 badge
 - "Bachelor's or Master's" → no 🎓 badge
