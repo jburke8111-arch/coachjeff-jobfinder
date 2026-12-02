@@ -201,7 +201,7 @@ function scanSponsorship(text){
 const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 const TERM  = `(?:(?:${MONTH}(?:\\s*\\/\\s*${MONTH})?|spring|summer|fall|autumn|winter)\\.?\\s*(?:of\\s+)?20\\d\\d|20\\d\\d)`;
 const RANGE = `${TERM}(?:\\s*(?:-|–|—|to|through|thru|and|or)\\s*${TERM})?(?:\\s+or\\s+(?:later|earlier|after|before|sooner))?`;
-const GRAD_AFTER_RX  = new RegExp(`\\bgraduat(?:e|es|ed|ion|ing)\\b(?:\\s+(?:date|dates|year))?(?:\\s+(?:is|must be|should be))?\\s*(?:of|in|on|between|by|from|during|no later than|before|after)?\\s*:?\\s*(${RANGE})`, 'i');
+const GRAD_AFTER_RX  = new RegExp(`\\bgraduat(?:e|es|ed|ion|ing)\\b(?:\\s+(?:date|dates|year))?(?:\\s+(?:is|must be|should be))?\\s*(of|in|on|between|by|from|during|no later than|before|after)?\\s*:?\\s*(${RANGE})`, 'i');
 const GRAD_CLASS_RX  = /\bclass of (20\d\d)\b/i;
 const GRAD_BEFORE_RX = new RegExp(`\\b(${TERM})\\s+(?:graduates|grads|graduation)\\b`, 'i');
 const COMPLETE_BY_RX = new RegExp(`\\b(?:complet\\w*|finish\\w*)\\b[^.]{0,80}?\\bby\\s+(${TERM}(?:\\s+or\\s+(?:earlier|sooner|before))?)`, 'i');
@@ -274,7 +274,8 @@ function scanEligibility(raw){
     // Graduation window.
     if(!out.gradWindow && !soft){
       let m = s.match(GRAD_AFTER_RX);
-      if(m) out.gradWindow = tidy(m[1]);
+      // Keep a limiting preposition so "graduate by June 2029" isn't shown as "June 2029".
+      if(m) out.gradWindow = (/^(by|no later than|before|after)$/i.test(m[1] || '') ? m[1].toLowerCase() + ' ' : '') + tidy(m[2]);
       else if((m = s.match(COMPLETE_BY_RX))) out.gradWindow = 'by ' + tidy(m[1]);
       else if((m = s.match(GRAD_CLASS_RX))) out.gradWindow = 'Class of ' + m[1];
       else if((m = s.match(GRAD_BEFORE_RX)) && /\b(graduat\w*|student|candidate)\b/i.test(s)) out.gradWindow = tidy(m[1]);

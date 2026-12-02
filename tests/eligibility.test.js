@@ -110,6 +110,18 @@ check("Current master's student",
   "Current master’s student (or recently graduated within the last year) in a top engineering or business school.",
   { degreeOnly: "Master's" });
 
+check('Graduate by: keeps the word "by"',
+  "<li>Currently enrolled in a degree program working toward a Bachelor's or Master's in Computer Science or a related technical field</li><li>On track to graduate by June 2029</li>",
+  { gradWindow: 'by June 2029', degreeOnly: null, majors: null });
+
+check("Master's degree in a long list with 'related discipline' -> master's flag, no majors",
+  "Currently pursuing a Master’s degree in Business Analytics, Data Science, Finance, Computer Science, Information Systems, Engineering, or a related discipline.",
+  { degreeOnly: "Master's", majors: null });
+
+check("Undergraduate or graduate -> no degree flag",
+  "Currently pursuing an undergraduate or graduate degree in Data Science, Statistics, or another quantitative field.",
+  { degreeOnly: null, majors: null });
+
 check('Empty text',
   '',
   { degreeOnly: null, gradWindow: null, majors: null, gpaMin: null, mustLiveNear: null });
