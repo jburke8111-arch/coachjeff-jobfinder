@@ -303,7 +303,9 @@ function scanEligibility(raw){
     // "Must live near X".
     if(!out.mustLiveNear){
       const m = s.match(LIVE_NEAR_RX);
-      if(m){
+      // "must live in a state where <Company> has an entity" is a state-eligibility
+      // rule, not a place to live near — skip it rather than report "<Company>".
+      if(m && !/\b(?:a|any|one of (?:the|our)?|an eligible|eligible)\s+(?:state|states|country|countries|jurisdiction)s?\b/i.test(m[0])){
         const place = tidy(m[1].split(/\s+(?:for|to support|and therefore|so that|in order|with|during)\b/i)[0]);
         if(place.length >= 2) out.mustLiveNear = place;
       }

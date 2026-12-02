@@ -102,6 +102,14 @@ check('Company history years are not a GPA or window',
   'Founded in 1995, we have served clients for 30 years. Recent graduates are welcome to apply.',
   { gpaMin: null, gradWindow: null, degreeOnly: null });
 
+check('State-eligibility rule is not a place to live near',
+  'While the position is Remote Eligible, you must live in a state where Airbnb, Inc. has a registered entity.',
+  { mustLiveNear: null, mentionsRemote: true });
+
+check("Current master's student",
+  "Current master’s student (or recently graduated within the last year) in a top engineering or business school.",
+  { degreeOnly: "Master's" });
+
 check('Empty text',
   '',
   { degreeOnly: null, gradWindow: null, majors: null, gpaMin: null, mustLiveNear: null });
