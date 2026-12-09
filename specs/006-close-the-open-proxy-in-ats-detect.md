@@ -178,7 +178,7 @@ Against the handler:
 21. In `checkjobs.js`, `fetchDescription({ats:'gh', board:'acme', id:'1', url:'https://boards.greenhouse.io/acme/jobs/1'})`
     with a stubbed `fetch` → unchanged, `trusted:true`.
 
-**No test suite covers `netlify/functions/*` yet** — `test/harness.js` loads
+**No test suite covers `netlify/functions/*` yet** — `tests/harness.js` loads
 the browser scripts only — so these are checked by hand in this change and
 become tests when that coverage lands.
 
@@ -198,7 +198,7 @@ Not expressible as `f(input) → output`:
 - *The probe still works from the deployed page.* Checked by hand after deploy.
 
 **Fixture location:** the repo keeps no test data for functions. This spec
-proposes `test/fixtures/` for saved upstream responses once that coverage
+proposes `tests/fixtures/` for saved upstream responses once that coverage
 exists. None are needed here; every condition takes a literal input.
 
 ---
