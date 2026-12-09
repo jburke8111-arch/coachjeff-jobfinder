@@ -242,6 +242,10 @@ function importSavedJobsFromURL(){
   for(const o of incoming){
     if(!o || typeof o !== 'object') continue;
     const rec = unpackSavedJob(o);
+    // A URL that is present but not http(s) means a crafted backup link, not a
+    // real backup — drop the whole record. An EMPTY url is normal (see
+    // toggleSaveJob) and falls through to the title guard below.
+    if(rec.url && !isSafeUrl(rec.url)) continue;
     if(!rec.url && !rec.title) continue;
     if(have.has(rec.id)) continue;
     existing.push(rec);
@@ -370,7 +374,7 @@ function renderSavedJobs(){
     <div class="sj-row" data-jobid="${esc(j.id)}">
       <div class="sj-main">
         ${j.url
-          ? `<a class="sj-title" href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>`
+          ? `<a class="sj-title" href="${safeUrl(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>`
           : `<span class="sj-title">${esc(j.title)}</span>`}
         <div class="sj-meta">${esc(j.company)}${j.location ? ' · ' + esc(j.location) : ''}${j.source ? ' · ' + esc(j.source) : ''}</div>
         <div class="sj-tags">

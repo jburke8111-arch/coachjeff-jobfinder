@@ -29,3 +29,18 @@ hook in `hooks/` fills the first case in automatically from the staged spec;
 waivers are written by hand. New clones need `git config core.hooksPath hooks`
 once.
 <!-- spec-driven:end -->
+
+## Spec numbers
+
+Get the number from `scripts/next-spec-number.sh`, never by listing `specs/`
+by eye. A branch's `specs/` only shows that branch's specs, so
+two branches pick the same number and nothing complains — the filenames differ,
+so git sees no conflict and a merge just leaves both files sitting there. That
+already happened once: 001 and 002 were each allocated twice, and the
+`fix/cleanup-and-security` pair was renumbered to 005/006 to settle it.
+
+Highest plus one, never the lowest gap. **Abandon a spec by setting
+`Status: abandoned` in its header and keeping the file, not by deleting it.**
+The number stays spent either way — reusing it makes every `Spec:` trailer
+citing it ambiguous — so keeping the file is what turns an unexplained hole in
+the sequence into a record of what was tried and dropped.
