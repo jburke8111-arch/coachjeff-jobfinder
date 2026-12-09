@@ -12,7 +12,7 @@
  *  - Bumping CACHE_VERSION on deploy retires the old cache automatically.
  */
 
-const CACHE_VERSION = 'jobfinder-v5';
+const CACHE_VERSION = 'jobfinder-v7';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -22,6 +22,7 @@ const APP_SHELL = [
   '/jobfinder-ui.js',
   '/jobfinder-storage.js',
   '/jobfinder-init.js',
+  '/jobfinder-export.js',
 ];
 
 self.addEventListener('install', (event) => {

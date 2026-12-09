@@ -360,8 +360,8 @@ function hasEntrySignal(title){
    SOURCE: USCIS H-1B Employer Data Hub + DOL LCA disclosure data,
    cross-checked against multiple 2025-2026 sponsor summaries.
    ------------------------------------------------------------
-   >>> LAST REVIEWED: 2026-07-09  (review ~twice a year) <<<
-   Next review target: ~Nov 2026 (after DOL annual data) and ~Apr 2027.
+   >>> LAST REVIEWED: 2026-12-07  (review ~twice a year) <<<
+   Next review target: ~Apr 2027 and ~Nov 2027 (after DOL annual data).
    To update: change a tier, add/remove a name (lowercase key), and
    bump the LAST REVIEWED date above.
 
@@ -371,7 +371,7 @@ function hasEntrySignal(title){
    good lottery odds. The on-card note reflects this and links students to
    verify current status themselves.
    ============================================================ */
-const SPONSOR_HISTORY_REVIEWED = '2026-07-09';
+const SPONSOR_HISTORY_REVIEWED = '2026-12-07';
 const SPONSOR_HISTORY = {
   // strong — large, consistent recent sponsors
   'spacex':'strong', 'space exploration technologies':'strong',
@@ -389,7 +389,55 @@ const SPONSOR_HISTORY = {
   'sofi':'moderate', 'betterment':'moderate', 'marqeta':'moderate',
   'flexport':'moderate', 'verkada':'moderate', 'faire':'moderate',
   'peloton':'moderate', 'twitch':'moderate', 'relativity':'moderate',
-  'oscar':'moderate', 'point72':'moderate'
+  'oscar':'moderate', 'point72':'moderate',
+  // AI labs — low absolute volume but sharply rising filings (reviewed 2026-12)
+  'anthropic':'moderate', 'openai':'moderate',
+  'scale ai':'moderate', 'scaleai':'moderate',
+
+  /* ---- Beyond tech (added 2026-12) ------------------------------------
+     Curated from FY2025 USCIS Data Hub rankings + sector sponsor reports,
+     so the hint also serves business, finance, healthcare & engineering
+     students — not just CS grads. Keys are lowercase and already run
+     through the suffix-stripper below, so e.g. "jpmorgan chase & co." and
+     "deloitte consulting llp" normalize to the keys here. Same conservative
+     bar: strong = very large/consistent sponsor; moderate = regular. */
+
+  // Consulting / IT services — among the very largest H-1B sponsors
+  'deloitte':'strong', 'accenture':'strong', 'cognizant':'strong',
+  'infosys':'strong', 'tata consultancy services':'strong', 'tcs':'strong',
+  'capgemini':'strong', 'ibm':'strong', 'hcl america':'strong', 'hcl':'strong',
+  'ernst & young':'strong', 'ey':'strong', 'pwc':'strong',
+  'pricewaterhousecoopers':'strong', 'kpmg':'strong',
+  'mckinsey':'moderate', 'boston consulting':'moderate', 'bain':'moderate',
+
+  // Finance / banking
+  'jpmorgan chase':'strong', 'jpmorgan':'strong', 'goldman sachs':'strong',
+  'morgan stanley':'strong', 'citigroup':'strong', 'citi':'strong',
+  'bank of america':'strong', 'capital one':'strong', 'wells fargo':'moderate',
+  'american express':'moderate', 'mastercard':'moderate', 'visa':'moderate',
+  'blackrock':'moderate', 'fidelity':'moderate',
+
+  // Big tech (usually state sponsorship outright, but safe as strong)
+  'amazon':'strong', 'google':'strong', 'microsoft':'strong', 'meta':'strong',
+  'apple':'strong', 'intel':'strong', 'oracle':'strong', 'salesforce':'strong',
+  'adobe':'strong', 'walmart':'strong',
+
+  // Healthcare systems & academic medical centers
+  'mayo clinic':'strong', 'cleveland clinic':'moderate',
+  'johns hopkins':'moderate', 'university of pittsburgh medical center':'moderate',
+  'upmc':'moderate', 'ut southwestern medical center':'moderate',
+  'ut southwestern':'moderate', 'emory':'moderate', 'kaiser permanente':'moderate',
+
+  // Pharma / biotech
+  'pfizer':'strong', 'merck':'strong', 'johnson & johnson':'strong',
+  'eli lilly':'strong', 'amgen':'moderate', 'genentech':'moderate',
+  'moderna':'moderate', 'gilead':'moderate', 'regeneron':'moderate',
+  'bristol myers squibb':'moderate',
+
+  // Engineering / industrial / aerospace
+  'nvidia':'strong', 'qualcomm':'strong', 'texas instruments':'moderate',
+  'tesla':'strong', 'general motors':'moderate', 'ford':'moderate',
+  'boeing':'moderate', 'lockheed martin':'moderate', 'ge':'moderate'
 };
 
 // Normalize an employer name and return its tier, or null if not listed.

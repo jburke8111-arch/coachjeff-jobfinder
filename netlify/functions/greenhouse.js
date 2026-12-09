@@ -156,6 +156,16 @@ const GREENHOUSE_BOARDS = [  // ---- tech / software ----
   // ---- finance / fintech ----
 
   // ---- tech / software ----
+
+  // ---- DC / Maryland / Virginia ---- (spec: specs/002-dmv-employers.md)
+  // Added 2026-12-02 for local internship coverage; each verified against
+  // boards-api.greenhouse.io/v1/boards/{board}/jobs.
+  { board: "appian", company: "Appian", sector: "tech" },                         // McLean, VA HQ
+  { board: "attainpartners", company: "Attain Partners", sector: "business" },    // McLean, VA consulting
+  { board: "capitaltg", company: "Capital Technology Group", sector: "tech" },    // Silver Spring, MD
+  { board: "sparksoftcorporation", company: "Sparksoft", sector: "tech" },        // Maryland gov-tech
+  { board: "thenuclearcompany", company: "The Nuclear Company", sector: "climate" }, // Washington, DC
+  { board: "triafederal", company: "Tria Federal", sector: "business" },            // Arlington, VA (spec 003)
 ];
 
 // Max boards fetched concurrently. This is now a CONCURRENCY POOL cap (see

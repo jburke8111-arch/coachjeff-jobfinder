@@ -467,6 +467,34 @@ function postedAgeDays(posted){
 // title. Built from the same flags the badges use — minYears defined means the
 // description was fetched and parsed; sponsorScan set means visa language was
 // read. Never overclaims: title-only stays title-only.
+// Eligibility flags (spec 004). One chip per rule the description scan found.
+// Flags only: a flagged job is never hidden and keeps its Match %. A job with
+// no j.eligibility shows nothing here — "no badge" means "nothing found",
+// never "you qualify".
+function eligibilityItems(j){
+  const e = j && j.eligibility;
+  if(!e) return [];
+  const items = [];
+  if(e.degreeOnly) items.push({ text:`🎓 ${e.degreeOnly} only`,
+    note:`This posting requires a ${e.degreeOnly === "Master's" ? "master's" : e.degreeOnly} program. Bachelor's students likely aren't eligible.` });
+  if(e.gradWindow) items.push({ text:`📅 Graduation: ${e.gradWindow}`,
+    note:`Only open to students graduating ${e.gradWindow}. Check that your date fits.` });
+  if(Array.isArray(e.majors) && e.majors.length){
+    const shown = e.majors.slice(0, 4).join(', ') + (e.majors.length > 4 ? ` +${e.majors.length - 4} more` : '');
+    items.push({ text:`📚 Majors: ${shown}`,
+      note:'This posting asks for these majors. If yours isn\'t listed, it may not qualify.' });
+  }
+  if(e.gpaMin != null) items.push({ text:`📊 GPA ${e.gpaMin}+`,
+    note:`Requires a GPA of ${e.gpaMin} or higher.` });
+  if(e.mustLiveNear && (/\b(remote|hybrid)\b/i.test(j.location || '') || e.mentionsRemote))
+    items.push({ text:`📍 Must live near ${e.mustLiveNear}`,
+      note:`Listed as remote or hybrid, but requires living near ${e.mustLiveNear}.` });
+  return items;
+}
+function eligibilityBadges(j){
+  return eligibilityItems(j)
+    .map(b => `<span class="tag warn" title="${esc(b.note)}">${esc(b.text)}</span>`).join('');
+}
 function verificationStatus(j){
   const descChecked = j.minYears !== undefined && j.minYears !== null;
   const sponsorChecked = j.sponsorScan !== undefined && j.sponsorScan !== null;
@@ -590,6 +618,7 @@ function renderJob(j, kw, loc){
               }
               return '';
             })()}
+            ${eligibilityBadges(j)}
             ${j.source === 'adzuna' ? '<span class="tag gray">Adzuna</span>' : ''}
             ${j.aggregator ? `<span class="tag warn">via ${esc(j.aggregatorName || 'aggregator')} — signup may be required</span>` : ''}
             ${j.resolvedDirect ? '<span class="tag strong">direct employer link found</span>' : ''}
@@ -1462,13 +1491,20 @@ async function search(){
       // roles — subject to the same scan cap as the rest, so the top-ranked
       // matches get scanned and the overflow honestly shows "not verified".
       const fetchable = jobs.filter(j => j && j.id != null
-        && (j.ats === 'gh' || j.ats === 'lever' || j.ats === 'workday')
+        && (j.ats === 'gh' || j.ats === 'lever' || j.ats === 'workday' || j.ats === 'orc')
         && !(j.ats === 'gh' && typeof j.id === 'string' && j.id.startsWith('gh-')));
 
       // When the user ticks "Work Authorization Requirements", do a THOROUGH scan:
       // fetch descriptions for ALL fetchable jobs (for real sponsorship detection),
       // not just the suspicious titles. Otherwise, only the suspicious ones.
-      const checkable = hideClear ? fetchable : fetchable.filter(j => SUSPICIOUS_RX.test(j.title || ''));
+      // Internship and new-grad titles are scanned too (spec 004): their
+      // eligibility rules (master's-only, graduation window, required majors,
+      // GPA) live only in the description. Oracle jobs are fetchable now that
+      // checkjobs reads Oracle's requisition-details endpoint.
+      const checkable = hideClear ? fetchable : fetchable.filter(j => {
+        const t = j.title || '';
+        return SUSPICIOUS_RX.test(t) || INTERN_RX.test(t) || NEWGRAD_RX.test(t);
+      });
 
       // Scan the BEST matches first, whatever the display sort is.
       //
@@ -1506,6 +1542,9 @@ async function search(){
           const verdicts = (data && data.verdicts) || {};
           const sponsorship = (data && data.sponsorship) || {};
           const experience = (data && data.experience) || {};
+          const eligibility = (data && data.eligibility) || {};
+          // Eligibility flags (spec 004): shown as badges, never used to hide.
+          jobs.forEach(j => { if(eligibility[j.id]) j.eligibility = eligibility[j.id]; });
           // Drop the clear non-degree/hourly ones; flag the borderline ones.
           jobs = jobs.filter(j => verdicts[j.id] !== 'drop');
           jobs.forEach(j => { if(verdicts[j.id] === 'flag') j.expFlag = true; });
