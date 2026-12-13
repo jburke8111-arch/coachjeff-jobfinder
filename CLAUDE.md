@@ -44,3 +44,25 @@ Highest plus one, never the lowest gap. **Abandon a spec by setting
 The number stays spent either way — reusing it makes every `Spec:` trailer
 citing it ambiguous — so keeping the file is what turns an unexplained hole in
 the sequence into a record of what was tried and dropped.
+
+
+## Commenting and Documentation Requirements
+When writing or modifying code, document it as follows:
+
+1. Header comments: Start every file, class, and function with a header comment
+   that states its purpose, its inputs (with types), its return value, and any
+   side effects, exceptions raised, or assumptions it makes. Use the standard
+   docstring format for the language (e.g., Google-style docstrings in Python,
+   JSDoc in JavaScript/TypeScript, Javadoc in Java).
+
+2. Inline comments: Add them only where the code isn't self-explanatory. Explain
+   *why* something is done (non-obvious logic, workarounds, performance
+   tradeoffs, edge cases, links to relevant specs or bugs), not *what* the code
+   does. Do not comment obvious lines such as "increment i".
+
+3. Keep comments accurate: If you change code, update the surrounding comments
+   to match. Never leave stale or contradictory comments.
+
+4. Style: Keep comments concise, written in plain language, and consistent with
+   any existing conventions in the codebase. Do not remove existing comments
+   unless they are wrong.
