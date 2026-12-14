@@ -6,7 +6,8 @@
   done; new tests are cheap.
 - `tests/safe-url.test.js` — 32 tests, `node:test` style.
 - `tests/title-taxonomy.test.js` — 34 tests, `node:test` style.
-- `tests/location-matching.test.js` — 40 tests + 1 `todo`, `node:test` style.
+- `tests/location-matching.test.js` — 42 tests, `node:test` style.
+- `tests/experience-gating.test.js` — 23 tests, `node:test` style.
 - `tests/eligibility.test.js` — 25 checks, its own counter, `process.exit(1)`
   on failure.
 - `npm test` → `node --test "tests/*.test.js"`. Nothing runs it automatically.
@@ -106,13 +107,25 @@ under "known limitations" rather than changed, so altering one takes a spec.
 Two stale comments in `jobfinder-ui.js` were corrected: they described a
 comma-splitting rule the code has never had.
 
-### 3. Experience gating — `jobfinder-ui.js`
-`beyondEarlyCareer` (~435) and `experienceTier` (441).
+### 3. Experience gating — `jobfinder-ui.js` — ✅ done
 
-Short, pure, and decisive: `beyondEarlyCareer` is the 3+/4+-years cutoff, and
-both must return nothing when `minYears` is absent — a source that did not scan
-gets silence, never a guess. Cheap to pin: `{minYears, yearsPreferred}` → tier
-label, including `null` and `0`.
+`tests/experience-gating.test.js`. 23 tests over `beyondEarlyCareer`,
+`experienceTier` and the `EXPERIENCE_TIERS` table. The thresholds come from the
+Early-Career Experience Equivalency Guide rather than from code, so a drifted
+number stays plausible and silent — the boundaries are now pinned as
+relationships (`y preferred === y-1 required`) rather than as constants, so a
+retune cannot drift the two apart unnoticed.
+
+Found two things, both pinned rather than changed: the `from: 0` tier row
+("Reachable with strong projects") is unreachable despite being commented as
+the catch-all, and a negative `minYears` throws. Neither is reachable from real
+data — every `minYears` is `parseInt` over `\d{1,2}` — so neither got a spec.
+
+It also records a duplication worth a spec of its own: the gate threshold
+`(preferred ? 4 : 3)` is inlined at `jobfinder-ui.js:268`, and a second,
+different threshold `(preferred ? 3 : 2)` at `:533`, `:558` and
+`jobfinder-export.js:39`, with a bare `3` at `:359`. The two thresholds are
+deliberate — gating versus badging — but nothing names them.
 
 ### 4. `experienceRequirement` drift
 Copied into `ashby.js` (122), `checkjobs.js` (77), `greenhouse.js` (227),
