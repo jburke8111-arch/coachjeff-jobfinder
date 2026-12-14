@@ -14,9 +14,10 @@
  * All three functions are pure: a job's location string and the typed input
  * go in, a boolean comes out. No stubs, no DOM, nothing to flake.
  *
- * One `todo` test records a crash found while writing this file: an empty
- * array of locations throws rather than meaning "anywhere". It does not fail
- * the suite; the bug is described on the test itself.
+ * A crash found while writing this file — an empty array of locations threw
+ * rather than meaning "anywhere" — was fixed under
+ * specs/008-empty-location-list-means-anywhere.md. Its cases are in the
+ * empty-input suite, marked "spec 008".
  */
 
 'use strict';
@@ -291,26 +292,26 @@ test('empty input matches everything', async t => {
     ]);
   });
 
-  await t.test('an empty array of locations throws — see the todo below', { todo: true }, () => {
-    // locationMatches advertises array input (jobfinder-ui.js:971), and an
-    // empty array is the natural "no locations chosen" value. It throws:
-    //
-    //   splitLocations([])  -> []
-    //   list.length <= 1    -> locationMatchesOne(locText, list[0] || input)
-    //   list[0] is undefined -> falls back to `input`, which is the ARRAY
-    //   normalizeLocationText([]) -> ([] || '').toLowerCase is not a function
-    //
-    // Both call sites guard with `if(loc && ...)` (:949, :1385), which does
-    // NOT protect: [] is truthy. Dormant only because `loc` is read from an
-    // input element's .value and is always a string today. A throw here aborts
-    // the whole filter loop rather than mis-filtering one job.
-    //
-    // Expected: an empty list means "anywhere", exactly like ''.
+  await t.test('an empty list of locations means anywhere too — spec 008', () => {
+    // These three threw before spec 008. splitLocations reduces each to [],
+    // and `list[0] || input` then fed the raw ARRAY back into the matcher:
+    // [] is truthy, so `([] || '').toLowerCase` is not a function. The
+    // `if(loc && ...)` guards at :949 and :1385 did not catch it for the same
+    // reason — only the string path was ever safe, because '' is falsy.
     table([
       ['Dallas, TX', [],         true],
       ['Dallas, TX', ['', ''],   true],
       ['Dallas, TX', [null],     true],
     ]);
+  });
+
+  await t.test('every empty form agrees — spec 008', () => {
+    // The invariant the crash broke: no location chosen, in any spelling,
+    // filters nothing out.
+    for (const input of ['', null, undefined, '   ', ' ; ', [], ['', ''], [null]]){
+      assert.equal(app.locationMatches('Dallas, TX', input), true,
+                   `${JSON.stringify(input)} should mean anywhere`);
+    }
   });
 
   await t.test('a job with no location text matches nothing specific', () => {

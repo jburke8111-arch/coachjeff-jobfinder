@@ -1,7 +1,7 @@
 # 008 — An empty location list means "anywhere", not a crash
 
 - **Created:** 2026-12-14
-- **Status:** draft
+- **Status:** implemented
 - **Commit:** (filled in when it lands)
 - **Follow-up:** (none)
 

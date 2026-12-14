@@ -993,7 +993,14 @@ const REMOTE_SIGNAL_RX = /\b(remote|work from home|work-from-home|wfh|nationwide
 
 function locationMatches(locText, input){
   const list = splitLocations(input);
-  if(list.length <= 1) return locationMatchesOne(locText, list[0] || input);
+  // Nothing chosen means anywhere — the same answer '' has always given. Stated
+  // outright rather than left to emerge from a `list[0] || input` fallback: on
+  // an empty array that fallback fed the raw array back into the matcher and
+  // threw, because [] is truthy and `([] || '').toLowerCase` is not a function.
+  // The `if(loc && ...)` guards at the two call sites do not catch it for the
+  // same reason. See specs/008-empty-location-list-means-anywhere.md.
+  if(!list.length) return true;
+  if(list.length === 1) return locationMatchesOne(locText, list[0]);
   return list.some(one => locationMatchesOne(locText, one));
 }
 
