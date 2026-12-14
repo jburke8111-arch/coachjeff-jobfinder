@@ -174,6 +174,19 @@ One recorded upstream response per function, asserting the normalized shape:
 `{title, company, location, url, posted, ats}`. Needs the export change from
 "Testing a function" above, so it needs a spec.
 
-### 10. Run tests automatically
-No CI exists — no `.github/`. Nothing stops a broken commit. A workflow that
-runs `npm test` on push is config, so no spec.
+### 10. Run tests automatically — ✅ done
+
+`.github/workflows/tests.yml`. Runs `npm test` on every push and pull request,
+on Node 22 and 24. Config, so no spec.
+
+No install step: `package.json` declares no dependencies and there is no
+lockfile, so `npm ci` would fail for want of one.
+
+**Node 20 is excluded on purpose.** `node --test` did not accept glob patterns
+before Node 21, and the `test` script passes `"tests/*.test.js"` quoted. The
+quoting is deliberate — a bare `node --test tests/` tries to load the directory
+as a module and dies, and an unquoted glob depends on the shell. If you widen
+the matrix, change the script first.
+
+Verified against a clean clone of the branch before the workflow was committed:
+168 tests, 168 pass, so nothing in the suite depends on an untracked file.
