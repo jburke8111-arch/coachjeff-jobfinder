@@ -12,10 +12,10 @@
  * other side of the same carve-out. The exemptions were held together by those
  * comments alone until this file existed.
  *
- * Tests marked `todo` assert the behaviour the code intends but does not have.
- * They do not fail the suite; each passes once its bug is fixed. The bug is
- * described in a comment on the test itself. All three touch scoring or
- * gating, so each needs a spec before it is fixed.
+ * Three defects were found while writing this file and fixed under
+ * specs/007-fix-title-taxonomy-false-gates.md. Their cases are the suites
+ * marked "spec 007" below; the comment on each records what was wrong, which
+ * is what stops the regex being "simplified" back.
  */
 
 'use strict';
@@ -139,6 +139,27 @@ test('isSeniorTitle() — the gate that hides jobs', async t => {
     ]);
   });
 
+  await t.test('clinical abbreviations that are also English words — spec 007', () => {
+    // ADVANCED_CRED_RX abbreviated "advanced practice provider" as \bapp\b,
+    // "nurse practitioner" as \bnp\b, "clinical nurse specialist" as \bcns\b.
+    // All three are ordinary English, so software jobs were gated as
+    // advanced-practice clinical roles. The abbreviations were removed; every
+    // credential they stood for is still spelled out in the same regex.
+    table(senior, [
+      ['Mobile App Developer',      false],
+      ['App Developer',             false],
+      ['iOS App Engineer',          false],
+      ['Web App Intern',            false],
+      ['NP Analyst',                false],
+      ['CNS Engineer',              false],
+      ['Application Developer',     false],
+      // the spelled-out forms must still gate
+      ['Advanced Practice Provider', true],
+      ['Nurse Practitioner',         true],
+      ['Clinical Nurse Specialist',  true],
+    ]);
+  });
+
   await t.test('empty and missing input do not throw', () => {
     table(senior, [['', false], [null, false], [undefined, false]]);
   });
@@ -192,6 +213,25 @@ test('isSubDegreeRole() — dropped at every level', async t => {
       ['Data Analyst',           false],
       ['Associate Analyst',      false],   // "associate" is deliberately absent
       ['Medical Science Liaison', false],
+    ]);
+  });
+
+  await t.test('the housekeep stem matches real titles — spec 007', () => {
+    // The list ended \b(...|housekeep)\b. Written as a stem, but the trailing
+    // word boundary meant only the bare word "housekeep" matched; none of the
+    // real titles did. Now housekeep(ing|ers?)? — the \b and every neighbouring
+    // token are unchanged, because dropping the \b would turn all ~70 of them
+    // into prefix matches.
+    table(subDegree, [
+      ['Housekeeping',            true],
+      ['Housekeeper',             true],
+      ['Housekeepers',            true],
+      ['Housekeeping Aide',       true],
+      ['Housekeeping Supervisor', true],
+      ['Environmental Services',  true],   // neighbour, unchanged
+      ['Caregiver',               true],   // neighbour, unchanged
+      ['House',                   false],  // the stem must not over-reach
+      ['Housing Coordinator',     false],
     ]);
   });
 
@@ -275,46 +315,82 @@ test('experiencedPenalty() — score knock-down', async t => {
     assert.ok(p('Engineer II')          > p('Engineer'));
   });
 
+  await t.test('staff nurses are exempt here too — spec 007', () => {
+    // isSeniorTitle exempted "Staff Nurse"; this function's own /staff/ branch
+    // did not, so the two disagreed about the same title. The role survived
+    // the gate and would have been buried by score the moment any caller used
+    // this without the isSeniorTitle guard. One shared isStaffNurseTitle() now.
+    assert.equal(app.experiencedPenalty('Staff Nurse'), 0);
+    assert.equal(app.experiencedPenalty('Staff RN'),    0);
+    // a real seniority marker alongside "staff" is still charged
+    assert.equal(app.experiencedPenalty('Staff Nurse II'),     70);
+    assert.equal(app.experiencedPenalty('Senior Staff Nurse'), 70);
+    // the exemption is nurse-only
+    assert.equal(app.experiencedPenalty('Staff Engineer'), 70);
+  });
+
+  await t.test('the two functions agree about staff nurses — spec 007', () => {
+    // The invariant the bug broke: an exempt title is neither gated nor penalised.
+    for (const t of ['Staff Nurse', 'Staff RN']){
+      assert.equal(app.isSeniorTitle(t),      false, t);
+      assert.equal(app.experiencedPenalty(t), 0,     t);
+    }
+  });
+
   await t.test('empty input returns no penalty', () => {
     assert.equal(app.experiencedPenalty(''),   0);
     assert.equal(app.experiencedPenalty(null), 0);
   });
 });
 
-/* ------------------------------------------------------------- todo ----- */
-/* Bugs found while writing the tests above. Each asserts intended behaviour,
-   so it will pass once fixed. Scoring changes need a spec (CLAUDE.md), so
-   these stay red-but-not-failing until that spec is written. */
+/* ------------------------------------------- the scraper copies --------- */
+/* SUBDEGREE_TITLE_RX is copy-pasted into five files. Merging them is backlog,
+   not this spec, so the housekeep fix had to land in each — and nothing but
+   this suite keeps the four copies agreeing. The regexes are reached through
+   an added `exports.<name>`; see tests/README.md for why a scraper usually
+   cannot be tested at all. */
 
-test('ADVANCED_CRED_RX \\bapp\\b hides software jobs', { todo: true }, () => {
-  // "advanced practice provider" is abbreviated APP in the regex. The token
-  // matches the English word "App", so mobile/web app roles are gated as
-  // advanced-practice clinical roles. \bnp\b and \bcns\b misfire the same way.
-  table(senior, [
-    ['Mobile App Developer', false],
-    ['App Developer',        false],
-    ['iOS App Engineer',     false],
-    ['Web App Intern',       false],
-    ['NP Analyst',           false],
-    ['CNS Engineer',         false],
-  ]);
-});
+const SCRAPERS = [
+  ['phenom',  require('../netlify/functions/phenom.js'),  'SUBDEGREE_TITLE'],
+  ['mcloud',  require('../netlify/functions/mcloud.js'),  'SUBDEGREE_TITLE'],
+  ['workday', require('../netlify/functions/workday.js'), 'SUBDEGREE_TITLE_RX'],
+];
 
-test('the staff-nurse carve-out is missing from experiencedPenalty', { todo: true }, () => {
-  // isSeniorTitle exempts "Staff Nurse", so the role is not hidden — but
-  // experiencedPenalty's own /staff/ branch still charges it 70, which buries
-  // it anyway. The carve-out only covers half the pipeline.
-  assert.equal(app.experiencedPenalty('Staff Nurse'), 0);
-  assert.equal(app.experiencedPenalty('Staff RN'),    0);
-});
+test('scraper sub-degree regexes — spec 007', async t => {
 
-test('SUBDEGREE_TITLE_RX "housekeep" stem is defeated by its own \\b', { todo: true }, () => {
-  // The list ends \b(...|housekeep)\b — written as a stem, but the trailing
-  // word boundary means only the bare word "housekeep" matches. The real
-  // titles do not.
-  table(subDegree, [
-    ['Housekeeping',      true],
-    ['Housekeeper',       true],
-    ['Housekeeping Aide', true],
-  ]);
+  for (const [name, mod, key] of SCRAPERS){
+
+    await t.test(`${name}.js still exports a callable handler`, () => {
+      // The one assertion that catches a clobbered module.exports. Writing
+      // `module.exports = {...}` after `exports.handler` discards the handler,
+      // and because every source fails soft (return [] / status 200) the site
+      // would just show a shorter list with no error anywhere.
+      assert.equal(typeof mod.handler, 'function', `${name}.js lost its handler`);
+    });
+
+    await t.test(`${name}.js ${key} matches real housekeeping titles`, () => {
+      const rx = mod[key];
+      assert.ok(rx instanceof RegExp, `${name}.js does not export ${key} as a RegExp`);
+      for (const title of ['Housekeeping', 'Housekeeper', 'Housekeepers', 'Housekeeping Aide']){
+        assert.equal(rx.test(title), true, `${name}.js: ${title} should be sub-degree`);
+      }
+      assert.equal(rx.test('House'), false, `${name}.js: the stem over-reaches`);
+    });
+  }
+
+  await t.test('all four copies agree with the client on these titles', () => {
+    // The duplication itself is the risk: a fix applied to one copy and not the
+    // others is exactly how this bug survived. Compare, do not merge.
+    const titles = ['Housekeeping', 'Housekeeper', 'Housekeepers', 'Housekeeping Aide',
+                    'Environmental Services', 'Caregiver', 'House'];
+    for (const title of titles){
+      const want = app.SUBDEGREE_TITLE_RX.test(title);
+      for (const [name, mod, key] of SCRAPERS){
+        assert.equal(
+          mod[key].test(title), want,
+          `${name}.js disagrees with jobfinder-data.js about ${JSON.stringify(title)}`
+        );
+      }
+    }
+  });
 });

@@ -128,7 +128,10 @@ const DEGREE_REQ_RX = /\b(bachelor|baccalaureate|\bBS\b|\bBSN\b|\bBA\b|master|\b
 
 // ---- Experience gate (early-career default) -------------------------------
 const SENIOR_RX = /\b(senior|sr\.?|lead|principal|staff|manager|mgr|director|head of|vp|vice president|chief|supervisor|coordinator (iii|iv|v)|ii{2,})\b/i;
-const EXPERIENCED_NURSE_RX = /\b(charge nurse|nurse examiner|forensic nurse|sexual assault nurse|nurse manager|nurse educator|clinical nurse (specialist|lead|educator)|nurse practitioner|\bNP\b|\bCRNA\b)\b/i;
+// \bNP\b removed (spec 007): it matched the English word, so "NP Analyst"
+// and "NP Engineer" were dropped as experienced nurse roles. "nurse
+// practitioner" is already spelled out below and covers the real case.
+const EXPERIENCED_NURSE_RX = /\b(charge nurse|nurse examiner|forensic nurse|sexual assault nurse|nurse manager|nurse educator|clinical nurse (specialist|lead|educator)|nurse practitioner|\bCRNA\b)\b/i;
 const EARLY_HINT_RX = /\b(new grad|new graduate|resident|residency|entry.?level|early career|associate|\bi\b|\bintern\b|internship|junior|jr\.?|graduate program|trainee)\b/i;
 
 function isEarlyCareer(title) {
