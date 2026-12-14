@@ -969,11 +969,16 @@ function previewFilter(all, o){
   return out;
 }
 
-// MULTI-LOCATION (Aug 2026): `input` may now be a single location string OR
-// several locations the user chose as chips. Several locations are passed as a
-// comma-joined string ("denver, co · dallas, tx" is stored comma-separated) or
-// as an array. Semantics are OR: a job matches if it matches ANY chosen
-// location — the model that fits a new grad open to a few metros at once.
+// MULTI-LOCATION (Aug 2026): `input` may be a single location string OR several
+// locations the user chose as chips. Chips arrive SEMICOLON-joined — see
+// jobfinder-ui.js:148, `selectedLocations.join(' ; ')` — or as an array.
+// Semantics are OR: a job matches if it matches ANY chosen location, the model
+// that fits a new grad open to a few metros at once.
+//
+// NOT comma-joined. An earlier version of this comment said comma-separated;
+// it was never true of the code, and must not become true — a lone
+// "Dallas, TX" has to stay one location. tests/location-matching.test.js pins
+// both halves of that.
 //
 // This wrapper is the ONLY place multi-location is interpreted. Every existing
 // call site (main filter, previewFilter, RF filter, scoreJob) passes its `loc`
@@ -993,11 +998,11 @@ function locationMatches(locText, input){
 }
 
 // Split a multi-location value into an array of single-location strings.
-// Accepts an array (used directly) or a string. For strings we split on commas
-// ONLY when the value looks like several locations — a lone "Dallas, TX" must
-// stay whole, so we split on a comma only when a segment on its own parses as a
-// complete location (a bare state, or a "city + state"). Chips join with " ; "
-// as an unambiguous separator to sidestep the city/state comma entirely.
+// Accepts an array (used directly) or a string. A string is split on ";" and
+// nothing else: chips join with " ; " as an unambiguous separator precisely to
+// sidestep the city/state comma, so a lone "Dallas, TX" stays whole without
+// any cleverness. (This comment previously described a conditional comma split
+// that the code has never done.)
 function splitLocations(input){
   if(Array.isArray(input)) return input.map(s => (s||'').trim()).filter(Boolean);
   const raw = (input || '').trim();

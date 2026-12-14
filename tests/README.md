@@ -5,7 +5,8 @@
 - `tests/harness.js` — loads the real page scripts under node. The plumbing is
   done; new tests are cheap.
 - `tests/safe-url.test.js` — 32 tests, `node:test` style.
-- `tests/title-taxonomy.test.js` — 22 tests + 3 `todo`, `node:test` style.
+- `tests/title-taxonomy.test.js` — 34 tests, `node:test` style.
+- `tests/location-matching.test.js` — 40 tests + 1 `todo`, `node:test` style.
 - `tests/eligibility.test.js` — 25 checks, its own counter, `process.exit(1)`
   on failure.
 - `npm test` → `node --test "tests/*.test.js"`. Nothing runs it automatically.
@@ -81,35 +82,29 @@ warns. Harmless; fix it alongside the first real ESM work.
 
 ## What to write, highest value first
 
-### 1. The title taxonomy — `jobfinder-data.js` — done
-`tests/title-taxonomy.test.js` — 22 tests over `isSeniorTitle`,
-`isSubDegreeRole`, `hasEntrySignal` and `experiencedPenalty`, every title taken
-from a carve-out the source comments already name. It found three live bugs;
-they are carried in that file as `todo` tests asserting the intended behaviour,
-each with the bug in a comment above it. Fixing any of them needs a spec.
+Done items keep their place in the ranking, so the order still reads as the
+argument it was. Each links the file that closed it.
 
-<details><summary>Original brief</summary>
+### 1. The title taxonomy — `jobfinder-data.js` — ✅ done
 
-### The title taxonomy — `jobfinder-data.js`
-`isSeniorTitle` (320), `hasEntrySignal` (344), `isSubDegreeRole` (300),
-`experiencedPenalty`, backed by `SENIOR_RX`, `MANAGER_EXEMPT_RX`,
-`ADVANCED_CRED_RX`, `SUBDEGREE_TITLE_RX` and friends.
+`tests/title-taxonomy.test.js`. 34 tests over `isSeniorTitle`,
+`isSubDegreeRole`, `hasEntrySignal` and `experiencedPenalty` — every title a
+carve-out the source comments already name. Found three live bugs, all fixed
+under `specs/007-fix-title-taxonomy-false-gates.md`.
 
-Pure, and a gate: `isSeniorTitle` decides what is hidden, not just what scores
-low. The regexes are long and carry hand-added exemptions — "Staff Nurse" is
-not senior, "Associate Product Manager" is not a manager. Nothing checks those
-exemptions. One table: title → expected verdict. Include every exemption named
-in a comment.
+### 2. Location matching — `jobfinder-ui.js` — ✅ done
 
-</details>
-### 2. Location matching — `jobfinder-ui.js`
-`locationMatches` (989), `splitLocations` (1002), `locationMatchesOne` (1011).
+`tests/location-matching.test.js`. 40 tests over `locationMatches`,
+`splitLocations`, `locationMatchesOne`, `normalizeLocationText` and
+`isStateSearch`, including both historic bugs: the country suffix that leaked
+129 non-TX jobs into a Texas search, and `"dallas, tx"` rejecting
+`"Dallas, Texas"`.
 
-Pure. This is where the "non-TX jobs in a Texas search" bug lived, and the
-comments record the fix: a city+state search requires only the city, because
-boards disagree on "TX" / "Texas" / nothing. Cover: bare state, city+state with
-both comma and space, `;`-joined multi-location, array input, remote/nationwide
-on a state search, and the country-name case the comment warns must not match.
+Found one crash — an empty array of locations throws instead of meaning
+"anywhere" — carried as a `todo` test. Four arguable behaviours are pinned
+under "known limitations" rather than changed, so altering one takes a spec.
+Two stale comments in `jobfinder-ui.js` were corrected: they described a
+comma-splitting rule the code has never had.
 
 ### 3. Experience gating — `jobfinder-ui.js`
 `beyondEarlyCareer` (~435) and `experienceTier` (441).
