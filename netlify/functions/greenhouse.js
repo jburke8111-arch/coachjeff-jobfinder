@@ -181,75 +181,6 @@ const GREENHOUSE_BOARDS = [  // ---- tech / software ----
 // batch up to 7s, exhausted the budget after ~3 batches (~36 boards).
 const BATCH_SIZE = 20;
 
-// ---------------------------------------------------------------------------
-// EXPERIENCE GATE
-// ---------------------------------------------------------------------------
-// Same logic as ashby.js and lever.js — kept as a copy rather than a shared
-// import because Netlify functions bundle independently and a shared local
-// module adds a build step this project doesn't otherwise need. If this logic
-// changes, change it in ALL THREE files.
-//
-// NOTE: as of the two-pass change, greenhouse.js no longer runs the experience
-// gate itself — checkjobs does, after all sources merge. These functions are
-// kept (unused here) rather than deleted, both to avoid churning tested code
-// and because the diag path could use them later. If the gate logic changes,
-// the live copy is in checkjobs; keep this in sync only if it's ever re-wired.
-const SOFT_RX = /\b(preferred|preferable|a plus|nice[- ]to[- ]have|desired|ideally|bonus|would be great|not required)\b/;
-
-const NON_REQ_CONTEXT_RX = /\b(in business|founded|established|since \d{4}|for (over |more than )?\d+ years,|years in (business|operation|the (industry|market))|year history|years of combined|years running|anniversary|our (\d+|history)|track record spanning|serving (customers|clients)|over the (past|last)|in the past|ago\b|warranty|lease|term of|per year|years old|age of|years of age)\b/;
-
-const WORD_NUM = { one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10 };
-
-function matchSentence(haystack, index, matchLen){
-  const before = haystack.slice(0, index);
-  const after  = haystack.slice(index + matchLen);
-  const sentStart = Math.max(before.lastIndexOf('. '), before.lastIndexOf('\n'),
-                             before.lastIndexOf('; '), before.lastIndexOf('\u2022'));
-  const relEnd = after.search(/[.\n;\u2022]/);
-  const sentEnd = relEnd === -1 ? haystack.length : index + matchLen + relEnd;
-  return haystack.slice(Math.max(0, sentStart + 1), sentEnd);
-}
-
-function isSoftened(haystack, index, matchLen){
-  return SOFT_RX.test(matchSentence(haystack, index, matchLen));
-}
-
-function inNonReqContext(haystack, index, matchLen){
-  return NON_REQ_CONTEXT_RX.test(matchSentence(haystack, index, matchLen));
-}
-
-function considerYears(original, n, index, matchLen, state){
-  if(n <= 0 || n > 15) return;
-  if(inNonReqContext(original, index, matchLen)) return;
-  if(n > state.max){ state.max = n; state.soft = isSoftened(original, index, matchLen); }
-}
-
-function experienceRequirement(text){
-  if(!text) return { minYears: 0, preferred: false };
-  const original = String(text).toLowerCase();
-  let t = original;
-  const state = { max: 0, soft: false };
-
-  const spelled = /\b(one|two|three|four|five|six|seven|eight|nine|ten)\s*\+?\s*years?\b/g;
-  let sm;
-  while((sm = spelled.exec(original)) !== null){
-    considerYears(original, WORD_NUM[sm[1]], sm.index, sm[0].length, state);
-  }
-
-  const range = /\b(\d{1,2})\s*(?:-|\u2013|\u2014|to)\s*\d{1,2}\s*\+?\s*years?\b/g;
-  t = t.replace(range, (full, low, offset) => {
-    considerYears(original, parseInt(low, 10), offset, full.length, state);
-    return " ".repeat(full.length);
-  });
-
-  const single = /\b(?:minimum(?: of)?\s*|at least\s*)?(\d{1,2})\s*\+?\s*years?\b/g;
-  let m;
-  while((m = single.exec(t)) !== null){
-    considerYears(original, parseInt(m[1], 10), m.index, m[0].length, state);
-  }
-
-  return { minYears: state.max, preferred: state.max > 0 && state.soft };
-}
 
 async function withTimeout(promise, ms){
   let t;
@@ -271,19 +202,6 @@ function unescapeHtml(s){
 
 function cleanText(value){
   return unescapeHtml(value).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-}
-
-// Keep paragraph and list breaks as newlines so matchSentence() can find real
-// sentence boundaries. Stripping all tags to spaces would merge a requirements
-// bullet into its neighbours and let a softener from one requirement wrongly
-// apply to another.
-function descriptionText(value){
-  return unescapeHtml(value)
-    .replace(/<\/(p|div|li|ul|ol|h[1-6])>/gi, "\n")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/[ \t]+/g, " ")
-    .trim();
 }
 
 function getLocation(job) {

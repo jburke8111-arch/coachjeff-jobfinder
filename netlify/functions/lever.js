@@ -28,6 +28,13 @@
 //      status + posting count for every board at once.
 //   4. Delete the dead/empty rows, deploy again.
 
+// The years-of-experience parser lives in _lib/experience.js, in one copy, so
+// the functions that scan descriptions cannot drift apart. It used to be
+// pasted into four files with a comment asking the next person to keep them in
+// sync; see specs/009-share-experience-requirement.md. Same arrangement as
+// _lib/urlsafe.js.
+import { experienceRequirement } from './_lib/experience.js';
+
 const LEVER_BOARDS = [
   // Pruned 2026-07-24 after the first ?diag=1 run: 17 of the original 20
   // guessed slugs returned 404 and 2 more returned empty boards. Lever
@@ -39,75 +46,6 @@ const LEVER_BOARDS = [
   { board: "palantir", company: "Palantir", sector: "defense" },
 ];
 
-// ---------------------------------------------------------------------------
-// EXPERIENCE GATE
-// ---------------------------------------------------------------------------
-// Identical logic to ashby.js — kept as a copy rather than a shared import
-// because Netlify functions bundle independently and a shared local module
-// adds a build step this project doesn't otherwise need. If this logic changes,
-// change it in BOTH files.
-//
-// Lever gives us descriptionPlain + additionalPlain in the SAME list response,
-// so reading real requirements costs no extra fetch. additionalPlain matters
-// here: Lever boards frequently put "Requirements" in that second field rather
-// than in the main description, so scanning only descriptionPlain would miss
-// the years-of-experience line on a large share of postings.
-const SOFT_RX = /\b(preferred|preferable|a plus|nice[- ]to[- ]have|desired|ideally|bonus|would be great|not required)\b/;
-
-const NON_REQ_CONTEXT_RX = /\b(in business|founded|established|since \d{4}|for (over |more than )?\d+ years,|years in (business|operation|the (industry|market))|year history|years of combined|years running|anniversary|our (\d+|history)|track record spanning|serving (customers|clients)|over the (past|last)|in the past|ago\b|warranty|lease|term of|per year|years old|age of|years of age)\b/;
-
-const WORD_NUM = { one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10 };
-
-function matchSentence(haystack, index, matchLen){
-  const before = haystack.slice(0, index);
-  const after  = haystack.slice(index + matchLen);
-  const sentStart = Math.max(before.lastIndexOf('. '), before.lastIndexOf('\n'),
-                             before.lastIndexOf('; '), before.lastIndexOf('\u2022'));
-  const relEnd = after.search(/[.\n;\u2022]/);
-  const sentEnd = relEnd === -1 ? haystack.length : index + matchLen + relEnd;
-  return haystack.slice(Math.max(0, sentStart + 1), sentEnd);
-}
-
-function isSoftened(haystack, index, matchLen){
-  return SOFT_RX.test(matchSentence(haystack, index, matchLen));
-}
-
-function inNonReqContext(haystack, index, matchLen){
-  return NON_REQ_CONTEXT_RX.test(matchSentence(haystack, index, matchLen));
-}
-
-function considerYears(original, n, index, matchLen, state){
-  if(n <= 0 || n > 15) return;
-  if(inNonReqContext(original, index, matchLen)) return;
-  if(n > state.max){ state.max = n; state.soft = isSoftened(original, index, matchLen); }
-}
-
-function experienceRequirement(text){
-  if(!text) return { minYears: 0, preferred: false };
-  const original = String(text).toLowerCase();
-  let t = original;
-  const state = { max: 0, soft: false };
-
-  const spelled = /\b(one|two|three|four|five|six|seven|eight|nine|ten)\s*\+?\s*years?\b/g;
-  let sm;
-  while((sm = spelled.exec(original)) !== null){
-    considerYears(original, WORD_NUM[sm[1]], sm.index, sm[0].length, state);
-  }
-
-  const range = /\b(\d{1,2})\s*(?:-|\u2013|\u2014|to)\s*\d{1,2}\s*\+?\s*years?\b/g;
-  t = t.replace(range, (full, low, offset) => {
-    considerYears(original, parseInt(low, 10), offset, full.length, state);
-    return " ".repeat(full.length);
-  });
-
-  const single = /\b(?:minimum(?: of)?\s*|at least\s*)?(\d{1,2})\s*\+?\s*years?\b/g;
-  let m;
-  while((m = single.exec(t)) !== null){
-    considerYears(original, parseInt(m[1], 10), m.index, m[0].length, state);
-  }
-
-  return { minYears: state.max, preferred: state.max > 0 && state.soft };
-}
 
 async function withTimeout(promise, ms){
   let t;

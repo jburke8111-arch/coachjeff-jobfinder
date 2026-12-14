@@ -8,6 +8,7 @@
 - `tests/title-taxonomy.test.js` — 34 tests, `node:test` style.
 - `tests/location-matching.test.js` — 42 tests, `node:test` style.
 - `tests/experience-gating.test.js` — 23 tests, `node:test` style.
+- `tests/experience-requirement.test.js` — 37 tests, `node:test` style.
 - `tests/eligibility.test.js` — 25 checks, its own counter, `process.exit(1)`
   on failure.
 - `npm test` → `node --test "tests/*.test.js"`. Nothing runs it automatically.
@@ -127,17 +128,23 @@ different threshold `(preferred ? 3 : 2)` at `:533`, `:558` and
 `jobfinder-export.js:39`, with a bare `3` at `:359`. The two thresholds are
 deliberate — gating versus badging — but nothing names them.
 
-### 4. `experienceRequirement` drift
-Copied into `ashby.js` (122), `checkjobs.js` (77), `greenhouse.js` (227),
-`lever.js` (85). All four are functionally identical today; two have their
-comments stripped, so a hash comparison will not tell you that. Fix a bug in
-one and three keep it.
+### 4. `experienceRequirement` drift — ✅ done
 
-Two options. The test-only version asserts all four produce identical output
-across a shared input table — no source change, no spec. The real fix moves it
-to `netlify/functions/_lib/`, the way `urlsafe.js` already did for URL safety —
-that needs a spec. Write the drift test first either way; it is what proves the
-merge was safe.
+Merged into `netlify/functions/_lib/experience.js` under
+`specs/009-share-experience-requirement.md`, the way `urlsafe.js` had already
+done it for URL safety. `tests/experience-requirement.test.js` — 37 tests.
+
+Bigger than the entry point: the closure is eight symbols
+(`experienceRequirement`, `considerYears`, `isSoftened`, `inNonReqContext`,
+`matchSentence`, `SOFT_RX`, `NON_REQ_CONTEXT_RX`, `WORD_NUM`), and all eight
+were byte-identical in all four files. `greenhouse.js`'s copy turned out to be
+dead — it deliberately leaves `minYears` undefined and lets `checkjobs` scan —
+so it was deleted rather than rewired, along with its dead `descriptionText()`.
+
+Every expected value in that test was captured by running all four copies
+**before** any was deleted, so it compares post-merge behaviour against
+pre-merge behaviour rather than against itself. That ordering is the only thing
+that makes a parity test worth writing; do the same for the next merge.
 
 ### 5. `scoreJob` — `jobfinder-ui.js:182-271`
 ~90 lines, returns a number, decides what looks like a good match. Full of
