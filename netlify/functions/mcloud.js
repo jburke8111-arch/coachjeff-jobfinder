@@ -40,7 +40,7 @@ const EARLY_TITLE  = /\b(intern|internship|new grad|new-grad|graduate|entry[- ]?
 // description states a sub-degree credential as the requirement. Note "associate"
 // is intentionally NOT here (it's ambiguous: associate-degree vs associate-level
 // job title) — we handle associate DEGREE only via description wording below.
-const SUBDEGREE_TITLE = /\b(lvn|licensed vocational nurse|lpn|licensed practical nurse|cna|certified nursing assistant|nurse aide|nursing assistant|patient care (tech|technician|assistant)|pct\b|medical assistant|\bma\b|phlebotom(y|ist)|\bemt\b|paramedic|surgical tech(nologist|nician)?|surg tech|sterile processing|monitor tech|telemetry tech|pharmacy tech(nician)?|dental assistant|home health aide|\bhha\b|caregiver|orderly|dietary aide|environmental services|housekeep|food service|scrub tech)\b/i;
+const SUBDEGREE_TITLE = /\b(lvn|licensed vocational nurse|lpn|licensed practical nurse|cna|certified nursing assistant|nurse aide|nursing assistant|patient care (tech|technician|assistant)|pct\b|medical assistant|\bma\b|phlebotom(y|ist)|\bemt\b|paramedic|surgical tech(nologist|nician)?|surg tech|sterile processing|monitor tech|telemetry tech|pharmacy tech(nician)?|dental assistant|home health aide|\bhha\b|caregiver|orderly|dietary aide|environmental services|housekeep(ing|ers?)?|food service|scrub tech)\b/i;
 
 // Description wording that indicates the REQUIRED education tops out below a degree.
 const SUBDEGREE_REQ = /\b(high school diploma|hs diploma|ged|vocational (certificate|program|school|diploma)|certificate program|certified (nurse|nursing|medical)|licensed vocational|licensed practical|state certification required|completion of an? (accredited )?(certificate|vocational|diploma) program)\b/i;
@@ -278,3 +278,9 @@ exports.handler = async (event) => {
     body: JSON.stringify(body)
   };
 };
+
+/* Exported for tests/title-taxonomy.test.js (spec 007). Property assignment on
+   `exports`, never `module.exports = {...}` — that replaces the object
+   `exports.handler` was set on and this function goes dead with no error.
+   Netlify dispatches on exports.handler and ignores other properties. */
+exports.SUBDEGREE_TITLE = SUBDEGREE_TITLE;

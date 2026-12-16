@@ -1,0 +1,53 @@
+# Runs the test suite on every push and pull request.
+#
+# Before this existed the suite only ran when someone remembered to type
+# `npm test`, which meant a broken commit could land without anything
+# objecting. The suite's whole value is that it fails; it can only fail if it
+# runs.
+#
+# There is no install step because there is nothing to install: package.json
+# declares no dependencies and the repo has no lockfile — it exists only to
+# carry the `test` script. Adding `npm ci` here would fail for want of a
+# package-lock.json.
+#
+# Node 22 and 24 only. `node --test` did not accept glob patterns before Node
+# 21, and package.json runs `node --test "tests/*.test.js"` — the quoted glob
+# is deliberate, since neither a bare directory nor an unquoted glob works
+# across shells. Node 20 would read the pattern as a literal path and fail.
+
+name: tests
+
+on:
+  push:
+  pull_request:
+
+# A second push to the same branch cancels the first; the only run that
+# matters is the one for the current head.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false        # report both versions, not just the first to break
+      matrix:
+        node: ['22', '24']
+
+    name: node ${{ matrix.node }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - run: node --version
+
+      - run: npm test

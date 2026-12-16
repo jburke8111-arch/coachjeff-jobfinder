@@ -270,7 +270,14 @@ const SENIOR_RX = /\b(senior|sr\.?|staff|principal|lead|director|supervisor|arch
 // RNFA = RN First Assistant; APRN/NP/CRNA/CNS/CNM = advanced practice nursing;
 // PA/PA-C = physician assistant. "First assist" and "advanced practice" catch
 // the spelled-out variants.
-const ADVANCED_CRED_RX = /\b(nurse practitioner|advanced practice|advanced practice provider|\bapp\b|\baprn\b|\bnp\b|\bcrna\b|\bcnm\b|\bcns\b|\brnfa\b|first assist(ant)?|\bpa-?c\b|physician assistant|nurse anesthetist|nurse midwife|clinical nurse specialist|certified registered nurse)\b/i;
+//
+// APP, NP and CNS are deliberately ABSENT as bare tokens (spec 007). Each is
+// also an ordinary English word, so \bapp\b gated "Mobile App Developer",
+// \bnp\b gated "NP Analyst" and \bcns\b gated "CNS Engineer" as
+// advanced-practice clinical roles. Every credential they stood for is already
+// spelled out above, so removing them costs no clinical coverage. Do not add
+// them back; add the spelled-out phrase instead.
+const ADVANCED_CRED_RX = /\b(nurse practitioner|advanced practice|advanced practice provider|\baprn\b|\bcrna\b|\bcnm\b|\brnfa\b|first assist(ant)?|\bpa-?c\b|physician assistant|nurse anesthetist|nurse midwife|clinical nurse specialist|certified registered nurse)\b/i;
 
 // SUB-DEGREE roles: this tool serves (soon-to-be) college graduates, so roles
 // whose credential tops out BELOW a bachelor's — a vocational certificate or
@@ -279,7 +286,7 @@ const ADVANCED_CRED_RX = /\b(nurse practitioner|advanced practice|advanced pract
 // sub-degree credential as the requirement without also asking for a degree.
 // "associate" is intentionally absent (ambiguous: associate DEGREE vs associate
 // job title); associate/ADN nursing is protected via DEGREE_REQ below.
-const SUBDEGREE_TITLE_RX = /\b(lvn|licensed vocational nurse|lpn|licensed practical nurse|cna|certified nursing assistant|nurse aide|nursing assistant|patient care (tech|technician|assistant)|\bpct\b|medical assistant|certified medical assistant|\bcma\b|clinical medical assistant|phlebotom(y|ist)|pharmacy tech(nician)?|pharmacy clerk|\bemt\b|emergency medical technician|paramedic|medical lab(oratory)? tech(nician)?|\bmlt\b|radiologic technologist|x-?ray tech(nologist|nician)?|mri tech(nologist|nician)?|\bct tech(nologist|nician)?|surgical tech(nologist|nician)?|surg tech|scrub tech|sterile processing|central sterile|dialysis tech(nician)?|ekg tech(nician)?|cardiovascular tech(nologist|nician)?|occupational therapy assistant|\bcota\b|physical therapist assistant|physical therapy assistant|\bpta\b|dental assistant|ophthalmic tech(nician)?|optometric tech(nician)?|medical records (specialist|tech(nician)?)|health information tech(nician)?|medical coding specialist|medical coder|medical billing specialist|patient access (rep|representative)|patient registration (rep|representative)|patient services (rep|representative)|unit secretary|health unit coordinator|medical receptionist|medical scheduler|care coordinator|home health aide|\bhha\b|personal care aide|behavioral health tech(nician)?|psychiatric tech(nician)?|mental health tech(nician)?|rehab(ilitation)? tech(nician)?|hospital supply tech(nician)?|nurse extern|monitor tech|telemetry tech|caregiver|orderly|dietary aide|environmental services|housekeep)\b/i;
+const SUBDEGREE_TITLE_RX = /\b(lvn|licensed vocational nurse|lpn|licensed practical nurse|cna|certified nursing assistant|nurse aide|nursing assistant|patient care (tech|technician|assistant)|\bpct\b|medical assistant|certified medical assistant|\bcma\b|clinical medical assistant|phlebotom(y|ist)|pharmacy tech(nician)?|pharmacy clerk|\bemt\b|emergency medical technician|paramedic|medical lab(oratory)? tech(nician)?|\bmlt\b|radiologic technologist|x-?ray tech(nologist|nician)?|mri tech(nologist|nician)?|\bct tech(nologist|nician)?|surgical tech(nologist|nician)?|surg tech|scrub tech|sterile processing|central sterile|dialysis tech(nician)?|ekg tech(nician)?|cardiovascular tech(nologist|nician)?|occupational therapy assistant|\bcota\b|physical therapist assistant|physical therapy assistant|\bpta\b|dental assistant|ophthalmic tech(nician)?|optometric tech(nician)?|medical records (specialist|tech(nician)?)|health information tech(nician)?|medical coding specialist|medical coder|medical billing specialist|patient access (rep|representative)|patient registration (rep|representative)|patient services (rep|representative)|unit secretary|health unit coordinator|medical receptionist|medical scheduler|care coordinator|home health aide|\bhha\b|personal care aide|behavioral health tech(nician)?|psychiatric tech(nician)?|mental health tech(nician)?|rehab(ilitation)? tech(nician)?|hospital supply tech(nician)?|nurse extern|monitor tech|telemetry tech|caregiver|orderly|dietary aide|environmental services|housekeep(ing|ers?)?)\b/i;
 
 // Nurse roles that REQUIRE years of prior RN experience — a new grad can never
 // hold them, so they're dropped entirely (every level), like sub-degree roles.
@@ -314,17 +321,29 @@ function isSubDegreeRole(j){
 const MANAGER_SENIOR_RX = /\b(manager|mgr)\b/i;
 const MANAGER_EXEMPT_RX = /\b(associate (product |program |project )?manager|apm|assistant manager|manager (trainee|in training)|management (trainee|associate|development program))\b/i;
 
+// "Staff Nurse" / "Staff RN" is a standard floor/bedside RN title, NOT a
+// seniority signal — the word "staff" here means the opposite of senior. But a
+// real seniority marker alongside it still counts: RN II/III, Senior Staff
+// Nurse, Staff Nurse - Charge are all genuinely out of a new grad's reach.
+//
+// Shared by isSeniorTitle() and experiencedPenalty() (spec 007). They each had
+// their own idea of this before: isSeniorTitle exempted staff nurses,
+// experiencedPenalty's /staff/ branch did not, so the two disagreed about the
+// same title. One definition, two callers.
+const STAFF_NURSE_RX = /\bstaff (nurse|rn)\b/i;
+const STAFF_NURSE_NOT_EXEMPT_RX = /\b(ii|iii|iv|senior|sr\.?|lead|charge|manager|director|supervisor)\b/i;
+function isStaffNurseTitle(t){
+  return STAFF_NURSE_RX.test(t) && !STAFF_NURSE_NOT_EXEMPT_RX.test(t);
+}
+
 // Single source of truth for "is this title senior / not early-career?"
 // This is now a gate, not just a score adjustment. By default, these roles
 // are hidden unless the user checks "Show experienced jobs."
 function isSeniorTitle(title){
   const t = title || '';
-  // "Staff Nurse" is a standard floor/bedside RN title, NOT a seniority signal —
-  // the word "staff" here means the opposite of senior. Exempt it before the
-  // SENIOR_RX check so these entry-level RN roles aren't wrongly gated. (RN II/III
-  // are still caught by the ii/iii markers below, which is intended.)
-  const staffNurseExempt = /\bstaff (nurse|rn)\b/i.test(t) && !/\b(ii|iii|iv|senior|sr\.?|lead|charge|manager|director|supervisor)\b/i.test(t);
-  if(!staffNurseExempt && SENIOR_RX.test(t)) return true;
+  // Exempt staff nurses before the SENIOR_RX check — SENIOR_RX matches the bare
+  // word "staff", and these are entry-level RN roles. See isStaffNurseTitle().
+  if(!isStaffNurseTitle(t) && SENIOR_RX.test(t)) return true;
   if(MANAGER_SENIOR_RX.test(t) && !MANAGER_EXEMPT_RX.test(t)) return true;
   // Advanced-practice / advanced-cert healthcare roles are beyond new-grad reach
   // (grad degree + specialty licensure), so gate them like senior roles: hidden
@@ -336,7 +355,12 @@ function isSeniorTitle(title){
 function experiencedPenalty(title){
   const t = title || '';
   if(/\b(director|vp|vice president|head of|chief|executive)\b/i.test(t)) return 100;
-  if(/\b(senior|sr\.?|staff|principal|lead|manager|architect|supervisor)\b/i.test(t) && !MANAGER_EXEMPT_RX.test(t)) return 70;
+  // Same two exemptions as isSeniorTitle(): a new-grad manager title and a
+  // floor-nurse "staff" are not seniority. Without the second one a Staff Nurse
+  // survived the gate and was then buried by a 70-point penalty.
+  if(/\b(senior|sr\.?|staff|principal|lead|manager|architect|supervisor)\b/i.test(t)
+     && !MANAGER_EXEMPT_RX.test(t)
+     && !isStaffNurseTitle(t)) return 70;
   if(/\b(ii|iii|iv|v|level [2-9]|l[2-9])\b/i.test(t)) return 45;
   return isSeniorTitle(t) ? 60 : 0;
 }
