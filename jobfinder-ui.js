@@ -1625,6 +1625,27 @@ async function search(){
             } else if(mode === 'unknown'){
               jobs = jobs.filter(j => j.sponsorScan === 'unknown');
             } // 'all' keeps both available + unknown
+
+            // SPONSORSHIP-FIRST ORDERING. With the sponsorship box on, float the
+            // roles whose description explicitly OFFERS sponsorship (🟢 available)
+            // above the 🟡 not-specified ones, keeping relevance order WITHIN each
+            // group. Nothing is hidden — this only re-orders what's already shown,
+            // so a student who needs sponsorship sees the confirmed-friendly roles
+            // first instead of hunting for the greens scattered down a score-only
+            // list. Guarded two ways: it runs only inside this hideClear block
+            // (sponsorship mode on) AND only on the "Most relevant" sort — an
+            // explicit Company / Title / Newest choice is the user's and is left
+            // exactly as they asked. The scan that sets j.sponsorScan has just
+            // finished above, which is why this re-sort lives here and not in the
+            // earlier sort block (where the badges don't exist yet).
+            if(sortBy === 'best'){
+              const spRank = j => j.sponsorScan === 'available' ? 0
+                                : (j.sponsorScan === 'unknown' ? 1 : 2);
+              jobs.sort((a,b) =>
+                spRank(a) - spRank(b)
+                || (b.score || 0) - (a.score || 0)
+                || a.company.localeCompare(b.company));
+            }
           }
         }
       }
