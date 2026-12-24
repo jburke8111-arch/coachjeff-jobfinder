@@ -57,16 +57,45 @@ const NO_SPONSOR_RX = [
   /\bcitizenship (is )?required\b/i,
   /\bmust be authorized to work[^.]*without\b/i,
   /\bno (current or future )?(visa )?sponsorship\b/i,
+  // "may not be able to ... support (future) H-1B sponsorship" and kin. The
+  // Roblox/Greenhouse boilerplate reads "the Company may not be able to employ
+  // candidates ... or support future H-1B sponsorship at this time." The verb
+  // ("employ", "support") and the sponsorship noun sit ~15 words apart — AND an
+  // abbreviation ("certain U.S. visa categories") sits between them, so a
+  // no-period gap ([^.]*) stops dead at the period in "U.S." and never reaches
+  // "sponsorship" (the exact way this bug slipped through). Use a bounded
+  // character gap instead: it spans abbreviation dots but caps at ~200 chars so
+  // it can't reach across into an unrelated later sentence. Non-greedy so it
+  // takes the nearest "sponsorship", not one two paragraphs down.
+  /\bmay not be able to\b[\s\S]{0,200}?\bsponsor(ship)?\b/i,
+  /\bnot be able to\b[\s\S]{0,200}?\b(support|offer|provide)\b[\s\S]{0,80}?\bsponsor(ship)?\b/i,
+  /\bnot (currently )?(support|offer|provide)(ing)?\b[\s\S]{0,80}?\bsponsor(ship)?\b/i,
+  /\bcannot (support|offer|provide|sponsor)\b[\s\S]{0,80}?\bsponsor(ship)?\b/i,
+  /\bnot (be )?eligible for\b[\s\S]{0,80}?\bsponsor(ship)?\b/i,
 ];
+// A bare acronym is NOT evidence of an offer. "we do not support H-1B
+// sponsorship" and "this role is not eligible for OPT" both contain the
+// acronym while saying the opposite — that false 🟢 is exactly what sent a
+// visa-needing student to apply at a company that won't sponsor. So every
+// pattern here must carry its OWN affirmative signal (an offer verb, or the
+// acronym paired with a sponsor/offer/welcome word nearby). NO_SPONSOR_RX is
+// still checked first and wins, so an explicit "no" always beats these.
 const AVAILABLE_RX = [
   /\bvisa sponsorship (is )?(available|offered|provided)\b/i,
   /\bsponsorship (is )?(available|offered|provided)\b/i,
-  /\bwill(ing to)? sponsor\b/i,
+  /\b(we )?will(ing)?(\s+to)? sponsor\b/i,
   /\bwe sponsor\b/i,
-  /\bh-?1b\b/i,
-  /\bopt\b/i,
-  /\bcpt\b/i,
-  /\be-?verify.*sponsor\b/i,
+  /\bhappy to sponsor\b/i,
+  /\boffer (visa )?sponsorship\b/i,
+  /\bprovide (visa )?sponsorship\b/i,
+  /\bsponsor(ship)?\b[^.]{0,40}\b(available|offered|provided|welcome)\b/i,
+  // Acronyms only when an offer/welcome/eligible word sits within ~40 chars in
+  // the same sentence — "H-1B candidates welcome", "eligible for OPT/CPT",
+  // "sponsor H-1B visas". The bare mention alone no longer qualifies.
+  /\bh-?1b\b[^.]{0,40}\b(welcome|eligible|available|sponsor|offer|provide)/i,
+  /\b(welcome|eligible|sponsor|offer|provide)[^.]{0,40}\bh-?1b\b/i,
+  /\b(opt|cpt)\b[^.]{0,40}\b(welcome|eligible|accepted|sponsor)/i,
+  /\b(welcome|eligible|accept|sponsor)[^.]{0,40}\b(opt|cpt)\b/i,
 ];
 
 function scanSponsorship(text){
